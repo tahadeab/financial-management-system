@@ -28,8 +28,14 @@ import { DashboardLayoutSkeleton } from './DashboardLayoutSkeleton';
 import { Button } from "./ui/button";
 
 const menuItems = [
-  { icon: LayoutDashboard, label: "Page 1", path: "/" },
-  { icon: Users, label: "Page 2", path: "/some-path" },
+  { icon: LayoutDashboard, label: "dashboard", path: "/" },
+  { icon: Users, label: "accounts", path: "/accounts" },
+  { icon: Users, label: "categories", path: "/categories" },
+  { icon: Users, label: "transactions", path: "/transactions" },
+  { icon: Users, label: "debts", path: "/debts" },
+  { icon: Users, label: "invoices", path: "/invoices" },
+  { icon: Users, label: "reports", path: "/reports" },
+  { icon: Users, label: "settings", path: "/settings" },
 ];
 
 const SIDEBAR_WIDTH_KEY = "sidebar-width";

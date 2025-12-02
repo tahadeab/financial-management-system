@@ -1,4 +1,14 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
+import {
+  int,
+  mysqlEnum,
+  mysqlTable,
+  text,
+  timestamp,
+  varchar,
+  decimal,
+  boolean,
+  datetime,
+} from "drizzle-orm/mysql-core";
 
 /**
  * Core user table backing auth flow.
@@ -17,6 +27,7 @@ export const users = mysqlTable("users", {
   email: varchar("email", { length: 320 }),
   loginMethod: varchar("loginMethod", { length: 64 }),
   role: mysqlEnum("role", ["user", "admin"]).default("user").notNull(),
+  language: mysqlEnum("language", ["ar", "en"]).default("ar").notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
@@ -25,4 +36,200 @@ export const users = mysqlTable("users", {
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 
-// TODO: Add your tables here
+/**
+ * Accounts table - stores financial accounts (Bank, Cash, etc.)
+ */
+export const accounts = mysqlTable("accounts", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  nameAr: varchar("nameAr", { length: 255 }).notNull(),
+  nameEn: varchar("nameEn", { length: 255 }).notNull(),
+  type: mysqlEnum("type", ["bank", "cash", "credit_card", "wallet", "other"]).notNull(),
+  initialBalance: int("initialBalance").default(0).notNull(), // in cents
+  currentBalance: int("currentBalance").default(0).notNull(), // in cents
+  currency: varchar("currency", { length: 3 }).default("SAR").notNull(),
+  isActive: boolean("isActive").default(true).notNull(),
+  notes: text("notes"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Account = typeof accounts.$inferSelect;
+export type InsertAccount = typeof accounts.$inferInsert;
+
+/**
+ * Categories table - stores expense/income categories
+ */
+export const categories = mysqlTable("categories", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  nameAr: varchar("nameAr", { length: 255 }).notNull(),
+  nameEn: varchar("nameEn", { length: 255 }).notNull(),
+  type: mysqlEnum("type", ["expense", "income"]).notNull(),
+  colorCode: varchar("colorCode", { length: 7 }).default("#3B82F6").notNull(),
+  icon: varchar("icon", { length: 50 }).default("folder").notNull(),
+  isActive: boolean("isActive").default(true).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Category = typeof categories.$inferSelect;
+export type InsertCategory = typeof categories.$inferInsert;
+
+/**
+ * Transactions table - stores all financial transactions
+ */
+export const transactions = mysqlTable("transactions", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  accountId: int("accountId").notNull(),
+  categoryId: int("categoryId").notNull(),
+  type: mysqlEnum("type", ["expense", "income", "transfer"]).notNull(),
+  amount: int("amount").notNull(), // in cents
+  description: text("description"),
+  descriptionAr: text("descriptionAr"),
+  transactionDate: datetime("transactionDate").notNull(),
+  paymentMethod: mysqlEnum("paymentMethod", ["cash", "card", "bank_transfer", "check", "other"]).notNull(),
+  referenceNumber: varchar("referenceNumber", { length: 100 }),
+  attachmentUrl: text("attachmentUrl"),
+  notes: text("notes"),
+  isReconciled: boolean("isReconciled").default(false).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Transaction = typeof transactions.$inferSelect;
+export type InsertTransaction = typeof transactions.$inferInsert;
+
+/**
+ * Debts table - stores debt information
+ */
+export const debts = mysqlTable("debts", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  creditorNameAr: varchar("creditorNameAr", { length: 255 }).notNull(),
+  creditorNameEn: varchar("creditorNameEn", { length: 255 }).notNull(),
+  type: mysqlEnum("type", ["payable", "receivable"]).notNull(),
+  totalAmount: int("totalAmount").notNull(), // in cents
+  paidAmount: int("paidAmount").default(0).notNull(), // in cents
+  remainingAmount: int("remainingAmount").notNull(), // in cents
+  dueDate: datetime("dueDate"),
+  interestRate: int("interestRate").default(0), // percentage * 100 (e.g., 5.5% = 550)
+  status: mysqlEnum("status", ["pending", "partial", "paid", "overdue", "cancelled"]).default("pending").notNull(),
+  description: text("description"),
+  descriptionAr: text("descriptionAr"),
+  contactInfo: varchar("contactInfo", { length: 255 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Debt = typeof debts.$inferSelect;
+export type InsertDebt = typeof debts.$inferInsert;
+
+/**
+ * Debt Payments table - tracks payments made on debts
+ */
+export const debtPayments = mysqlTable("debtPayments", {
+  id: int("id").autoincrement().primaryKey(),
+  debtId: int("debtId").notNull(),
+  userId: int("userId").notNull(),
+  amount: int("amount").notNull(), // in cents
+  paymentDate: datetime("paymentDate").notNull(),
+  paymentMethod: mysqlEnum("paymentMethod", ["cash", "card", "bank_transfer", "check", "other"]).notNull(),
+  referenceNumber: varchar("referenceNumber", { length: 100 }),
+  notes: text("notes"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type DebtPayment = typeof debtPayments.$inferSelect;
+export type InsertDebtPayment = typeof debtPayments.$inferInsert;
+
+/**
+ * Invoices table - stores uploaded invoice information
+ */
+export const invoices = mysqlTable("invoices", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  invoiceNumber: varchar("invoiceNumber", { length: 100 }).notNull(),
+  vendorNameAr: varchar("vendorNameAr", { length: 255 }).notNull(),
+  vendorNameEn: varchar("vendorNameEn", { length: 255 }).notNull(),
+  invoiceDate: datetime("invoiceDate").notNull(),
+  dueDate: datetime("dueDate"),
+  totalAmount: int("totalAmount").notNull(), // in cents
+  taxAmount: int("taxAmount").default(0), // in cents
+  discountAmount: int("discountAmount").default(0), // in cents
+  status: mysqlEnum("status", ["draft", "pending", "approved", "paid", "rejected"]).default("pending").notNull(),
+  fileUrl: text("fileUrl").notNull(),
+  fileName: varchar("fileName", { length: 255 }).notNull(),
+  fileType: varchar("fileType", { length: 20 }).notNull(), // pdf, xlsx, jpg, etc.
+  description: text("description"),
+  descriptionAr: text("descriptionAr"),
+  linkedTransactionId: int("linkedTransactionId"),
+  linkedDebtId: int("linkedDebtId"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Invoice = typeof invoices.$inferSelect;
+export type InsertInvoice = typeof invoices.$inferInsert;
+
+/**
+ * Budget table - stores budget planning information
+ */
+export const budgets = mysqlTable("budgets", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  categoryId: int("categoryId").notNull(),
+  amount: int("amount").notNull(), // in cents
+  period: mysqlEnum("period", ["monthly", "quarterly", "yearly"]).default("monthly").notNull(),
+  startDate: datetime("startDate").notNull(),
+  endDate: datetime("endDate"),
+  alertThreshold: int("alertThreshold").default(80), // percentage
+  isActive: boolean("isActive").default(true).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Budget = typeof budgets.$inferSelect;
+export type InsertBudget = typeof budgets.$inferInsert;
+
+/**
+ * Audit Log table - tracks all important actions for security
+ */
+export const auditLogs = mysqlTable("auditLogs", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  action: varchar("action", { length: 100 }).notNull(),
+  entityType: varchar("entityType", { length: 50 }).notNull(),
+  entityId: int("entityId"),
+  oldValues: text("oldValues"), // JSON
+  newValues: text("newValues"), // JSON
+  ipAddress: varchar("ipAddress", { length: 45 }),
+  userAgent: text("userAgent"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type AuditLog = typeof auditLogs.$inferSelect;
+export type InsertAuditLog = typeof auditLogs.$inferInsert;
+
+/**
+ * Settings table - stores user preferences and settings
+ */
+export const settings = mysqlTable("settings", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().unique(),
+  language: mysqlEnum("language", ["ar", "en"]).default("ar").notNull(),
+  theme: mysqlEnum("theme", ["light", "dark", "auto"]).default("auto").notNull(),
+  currency: varchar("currency", { length: 3 }).default("SAR").notNull(),
+  dateFormat: varchar("dateFormat", { length: 20 }).default("DD/MM/YYYY").notNull(),
+  timeFormat: varchar("timeFormat", { length: 20 }).default("HH:mm").notNull(),
+  decimalPlaces: int("decimalPlaces").default(2).notNull(),
+  notificationsEnabled: boolean("notificationsEnabled").default(true).notNull(),
+  autoBackup: boolean("autoBackup").default(true).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Setting = typeof settings.$inferSelect;
+export type InsertSetting = typeof settings.$inferInsert;

@@ -1,7 +1,19 @@
-import { eq } from "drizzle-orm";
+import { eq, and, gte, lte, desc, asc, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
-import { ENV } from './_core/env';
+import {
+  InsertUser,
+  users,
+  accounts,
+  categories,
+  transactions,
+  debts,
+  debtPayments,
+  invoices,
+  budgets,
+  settings,
+  auditLogs,
+} from "../drizzle/schema";
+import { ENV } from "./_core/env";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
@@ -17,6 +29,8 @@ export async function getDb() {
   }
   return _db;
 }
+
+// ==================== USER OPERATIONS ====================
 
 export async function upsertUser(user: InsertUser): Promise<void> {
   if (!user.openId) {
@@ -56,8 +70,13 @@ export async function upsertUser(user: InsertUser): Promise<void> {
       values.role = user.role;
       updateSet.role = user.role;
     } else if (user.openId === ENV.ownerOpenId) {
-      values.role = 'admin';
-      updateSet.role = 'admin';
+      values.role = "admin";
+      updateSet.role = "admin";
+    }
+
+    if (user.language !== undefined) {
+      values.language = user.language;
+      updateSet.language = user.language;
     }
 
     if (!values.lastSignedIn) {
@@ -84,9 +103,621 @@ export async function getUserByOpenId(openId: string) {
     return undefined;
   }
 
-  const result = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
+  const result = await db
+    .select()
+    .from(users)
+    .where(eq(users.openId, openId))
+    .limit(1);
 
   return result.length > 0 ? result[0] : undefined;
 }
 
-// TODO: add feature queries here as your schema grows.
+// ==================== ACCOUNT OPERATIONS ====================
+
+export async function createAccount(userId: number, data: any) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const result = await db.insert(accounts).values({
+    userId,
+    nameAr: data.nameAr,
+    nameEn: data.nameEn,
+    type: data.type,
+    initialBalance: data.initialBalance || 0,
+    currentBalance: data.initialBalance || 0,
+    currency: data.currency || "SAR",
+    isActive: true,
+    notes: data.notes,
+  });
+
+  return result;
+}
+
+export async function getAccountsByUserId(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+
+  return await db
+    .select()
+    .from(accounts)
+    .where(eq(accounts.userId, userId))
+    .orderBy(desc(accounts.createdAt));
+}
+
+export async function getAccountById(id: number, userId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+
+  const result = await db
+    .select()
+    .from(accounts)
+    .where(and(eq(accounts.id, id), eq(accounts.userId, userId)))
+    .limit(1);
+
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function updateAccount(id: number, userId: number, data: any) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return await db
+    .update(accounts)
+    .set({
+      nameAr: data.nameAr,
+      nameEn: data.nameEn,
+      type: data.type,
+      currentBalance: data.currentBalance,
+      currency: data.currency,
+      isActive: data.isActive,
+      notes: data.notes,
+      updatedAt: new Date(),
+    })
+    .where(and(eq(accounts.id, id), eq(accounts.userId, userId)));
+}
+
+export async function deleteAccount(id: number, userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return await db
+    .delete(accounts)
+    .where(and(eq(accounts.id, id), eq(accounts.userId, userId)));
+}
+
+// ==================== CATEGORY OPERATIONS ====================
+
+export async function createCategory(userId: number, data: any) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return await db.insert(categories).values({
+    userId,
+    nameAr: data.nameAr,
+    nameEn: data.nameEn,
+    type: data.type,
+    colorCode: data.colorCode || "#3B82F6",
+    icon: data.icon || "folder",
+    isActive: true,
+  });
+}
+
+export async function getCategoriesByUserId(userId: number, type?: string) {
+  const db = await getDb();
+  if (!db) return [];
+
+  const conditions = [eq(categories.userId, userId)];
+  if (type) {
+    conditions.push(eq(categories.type, type as any));
+  }
+
+  return await db
+    .select()
+    .from(categories)
+    .where(and(...conditions))
+    .orderBy(desc(categories.createdAt));
+}
+
+export async function getCategoryById(id: number, userId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+
+  const result = await db
+    .select()
+    .from(categories)
+    .where(and(eq(categories.id, id), eq(categories.userId, userId)))
+    .limit(1);
+
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function updateCategory(id: number, userId: number, data: any) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return await db
+    .update(categories)
+    .set({
+      nameAr: data.nameAr,
+      nameEn: data.nameEn,
+      type: data.type,
+      colorCode: data.colorCode,
+      icon: data.icon,
+      isActive: data.isActive,
+      updatedAt: new Date(),
+    })
+    .where(and(eq(categories.id, id), eq(categories.userId, userId)));
+}
+
+export async function deleteCategory(id: number, userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return await db
+    .delete(categories)
+    .where(and(eq(categories.id, id), eq(categories.userId, userId)));
+}
+
+// ==================== TRANSACTION OPERATIONS ====================
+
+export async function createTransaction(userId: number, data: any) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return await db.insert(transactions).values({
+    userId,
+    accountId: data.accountId,
+    categoryId: data.categoryId,
+    type: data.type,
+    amount: data.amount,
+    description: data.description,
+    descriptionAr: data.descriptionAr,
+    transactionDate: new Date(data.transactionDate),
+    paymentMethod: data.paymentMethod,
+    referenceNumber: data.referenceNumber,
+    attachmentUrl: data.attachmentUrl,
+    notes: data.notes,
+    isReconciled: false,
+  });
+}
+
+export async function getTransactionsByUserId(
+  userId: number,
+  filters?: { startDate?: Date; endDate?: Date; accountId?: number; categoryId?: number }
+) {
+  const db = await getDb();
+  if (!db) return [];
+
+  const conditions = [eq(transactions.userId, userId)];
+
+  if (filters?.startDate) {
+    conditions.push(gte(transactions.transactionDate, filters.startDate));
+  }
+  if (filters?.endDate) {
+    conditions.push(lte(transactions.transactionDate, filters.endDate));
+  }
+  if (filters?.accountId) {
+    conditions.push(eq(transactions.accountId, filters.accountId));
+  }
+  if (filters?.categoryId) {
+    conditions.push(eq(transactions.categoryId, filters.categoryId));
+  }
+
+  return await db
+    .select()
+    .from(transactions)
+    .where(and(...conditions))
+    .orderBy(desc(transactions.transactionDate));
+}
+
+export async function getTransactionById(id: number, userId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+
+  const result = await db
+    .select()
+    .from(transactions)
+    .where(and(eq(transactions.id, id), eq(transactions.userId, userId)))
+    .limit(1);
+
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function updateTransaction(id: number, userId: number, data: any) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return await db
+    .update(transactions)
+    .set({
+      accountId: data.accountId,
+      categoryId: data.categoryId,
+      type: data.type,
+      amount: data.amount,
+      description: data.description,
+      descriptionAr: data.descriptionAr,
+      transactionDate: new Date(data.transactionDate),
+      paymentMethod: data.paymentMethod,
+      referenceNumber: data.referenceNumber,
+      attachmentUrl: data.attachmentUrl,
+      notes: data.notes,
+      isReconciled: data.isReconciled,
+      updatedAt: new Date(),
+    })
+    .where(and(eq(transactions.id, id), eq(transactions.userId, userId)));
+}
+
+export async function deleteTransaction(id: number, userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return await db
+    .delete(transactions)
+    .where(and(eq(transactions.id, id), eq(transactions.userId, userId)));
+}
+
+// ==================== DEBT OPERATIONS ====================
+
+export async function createDebt(userId: number, data: any) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return await db.insert(debts).values({
+    userId,
+    creditorNameAr: data.creditorNameAr,
+    creditorNameEn: data.creditorNameEn,
+    type: data.type,
+    totalAmount: data.totalAmount,
+    paidAmount: 0,
+    remainingAmount: data.totalAmount,
+    dueDate: data.dueDate ? new Date(data.dueDate) : null,
+    interestRate: data.interestRate || 0,
+    status: "pending",
+    description: data.description,
+    descriptionAr: data.descriptionAr,
+    contactInfo: data.contactInfo,
+  });
+}
+
+export async function getDebtsByUserId(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+
+  return await db
+    .select()
+    .from(debts)
+    .where(eq(debts.userId, userId))
+    .orderBy(desc(debts.createdAt));
+}
+
+export async function getDebtById(id: number, userId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+
+  const result = await db
+    .select()
+    .from(debts)
+    .where(and(eq(debts.id, id), eq(debts.userId, userId)))
+    .limit(1);
+
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function updateDebt(id: number, userId: number, data: any) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return await db
+    .update(debts)
+    .set({
+      creditorNameAr: data.creditorNameAr,
+      creditorNameEn: data.creditorNameEn,
+      type: data.type,
+      totalAmount: data.totalAmount,
+      paidAmount: data.paidAmount,
+      remainingAmount: data.remainingAmount,
+      dueDate: data.dueDate ? new Date(data.dueDate) : null,
+      interestRate: data.interestRate,
+      status: data.status,
+      description: data.description,
+      descriptionAr: data.descriptionAr,
+      contactInfo: data.contactInfo,
+      updatedAt: new Date(),
+    })
+    .where(and(eq(debts.id, id), eq(debts.userId, userId)));
+}
+
+export async function deleteDebt(id: number, userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return await db
+    .delete(debts)
+    .where(and(eq(debts.id, id), eq(debts.userId, userId)));
+}
+
+// ==================== DEBT PAYMENT OPERATIONS ====================
+
+export async function createDebtPayment(userId: number, debtId: number, data: any) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return await db.insert(debtPayments).values({
+    debtId,
+    userId,
+    amount: data.amount,
+    paymentDate: new Date(data.paymentDate),
+    paymentMethod: data.paymentMethod,
+    referenceNumber: data.referenceNumber,
+    notes: data.notes,
+  });
+}
+
+export async function getDebtPaymentsByDebtId(debtId: number, userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+
+  return await db
+    .select()
+    .from(debtPayments)
+    .where(and(eq(debtPayments.debtId, debtId), eq(debtPayments.userId, userId)))
+    .orderBy(desc(debtPayments.paymentDate));
+}
+
+// ==================== INVOICE OPERATIONS ====================
+
+export async function createInvoice(userId: number, data: any) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return await db.insert(invoices).values({
+    userId,
+    invoiceNumber: data.invoiceNumber,
+    vendorNameAr: data.vendorNameAr,
+    vendorNameEn: data.vendorNameEn,
+    invoiceDate: new Date(data.invoiceDate),
+    dueDate: data.dueDate ? new Date(data.dueDate) : null,
+    totalAmount: data.totalAmount,
+    taxAmount: data.taxAmount || 0,
+    discountAmount: data.discountAmount || 0,
+    status: "pending",
+    fileUrl: data.fileUrl,
+    fileName: data.fileName,
+    fileType: data.fileType,
+    description: data.description,
+    descriptionAr: data.descriptionAr,
+    linkedTransactionId: data.linkedTransactionId,
+    linkedDebtId: data.linkedDebtId,
+  });
+}
+
+export async function getInvoicesByUserId(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+
+  return await db
+    .select()
+    .from(invoices)
+    .where(eq(invoices.userId, userId))
+    .orderBy(desc(invoices.invoiceDate));
+}
+
+export async function getInvoiceById(id: number, userId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+
+  const result = await db
+    .select()
+    .from(invoices)
+    .where(and(eq(invoices.id, id), eq(invoices.userId, userId)))
+    .limit(1);
+
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function updateInvoice(id: number, userId: number, data: any) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return await db
+    .update(invoices)
+    .set({
+      invoiceNumber: data.invoiceNumber,
+      vendorNameAr: data.vendorNameAr,
+      vendorNameEn: data.vendorNameEn,
+      invoiceDate: new Date(data.invoiceDate),
+      dueDate: data.dueDate ? new Date(data.dueDate) : null,
+      totalAmount: data.totalAmount,
+      taxAmount: data.taxAmount,
+      discountAmount: data.discountAmount,
+      status: data.status,
+      description: data.description,
+      descriptionAr: data.descriptionAr,
+      linkedTransactionId: data.linkedTransactionId,
+      linkedDebtId: data.linkedDebtId,
+      updatedAt: new Date(),
+    })
+    .where(and(eq(invoices.id, id), eq(invoices.userId, userId)));
+}
+
+export async function deleteInvoice(id: number, userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return await db
+    .delete(invoices)
+    .where(and(eq(invoices.id, id), eq(invoices.userId, userId)));
+}
+
+// ==================== BUDGET OPERATIONS ====================
+
+export async function createBudget(userId: number, data: any) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return await db.insert(budgets).values({
+    userId,
+    categoryId: data.categoryId,
+    amount: data.amount,
+    period: data.period || "monthly",
+    startDate: new Date(data.startDate),
+    endDate: data.endDate ? new Date(data.endDate) : null,
+    alertThreshold: data.alertThreshold || 80,
+    isActive: true,
+  });
+}
+
+export async function getBudgetsByUserId(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+
+  return await db
+    .select()
+    .from(budgets)
+    .where(eq(budgets.userId, userId))
+    .orderBy(desc(budgets.createdAt));
+}
+
+// ==================== SETTINGS OPERATIONS ====================
+
+export async function getSettingsByUserId(userId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+
+  const result = await db
+    .select()
+    .from(settings)
+    .where(eq(settings.userId, userId))
+    .limit(1);
+
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function createOrUpdateSettings(userId: number, data: any) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const existing = await getSettingsByUserId(userId);
+
+  if (existing) {
+    return await db
+      .update(settings)
+      .set({
+        language: data.language,
+        theme: data.theme,
+        currency: data.currency,
+        dateFormat: data.dateFormat,
+        timeFormat: data.timeFormat,
+        decimalPlaces: data.decimalPlaces,
+        notificationsEnabled: data.notificationsEnabled,
+        autoBackup: data.autoBackup,
+        updatedAt: new Date(),
+      })
+      .where(eq(settings.userId, userId));
+  } else {
+    return await db.insert(settings).values({
+      userId,
+      language: data.language || "ar",
+      theme: data.theme || "auto",
+      currency: data.currency || "SAR",
+      dateFormat: data.dateFormat || "DD/MM/YYYY",
+      timeFormat: data.timeFormat || "HH:mm",
+      decimalPlaces: data.decimalPlaces || 2,
+      notificationsEnabled: data.notificationsEnabled !== false,
+      autoBackup: data.autoBackup !== false,
+    });
+  }
+}
+
+// ==================== AUDIT LOG OPERATIONS ====================
+
+export async function createAuditLog(userId: number, data: any) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return await db.insert(auditLogs).values({
+    userId,
+    action: data.action,
+    entityType: data.entityType,
+    entityId: data.entityId,
+    oldValues: data.oldValues ? JSON.stringify(data.oldValues) : null,
+    newValues: data.newValues ? JSON.stringify(data.newValues) : null,
+    ipAddress: data.ipAddress,
+    userAgent: data.userAgent,
+  });
+}
+
+// ==================== STATISTICS & REPORTING ====================
+
+export async function getMonthlyExpensesSummary(userId: number, year: number, month: number) {
+  const db = await getDb();
+  if (!db) return [];
+
+  const startDate = new Date(year, month - 1, 1);
+  const endDate = new Date(year, month, 0);
+
+  return await db
+    .select({
+      categoryId: transactions.categoryId,
+      totalAmount: sql`SUM(${transactions.amount})`.as("totalAmount"),
+    })
+    .from(transactions)
+    .where(
+      and(
+        eq(transactions.userId, userId),
+        eq(transactions.type, "expense"),
+        gte(transactions.transactionDate, startDate),
+        lte(transactions.transactionDate, endDate)
+      )
+    )
+    .groupBy(transactions.categoryId);
+}
+
+export async function getWeeklyExpensesSummary(userId: number, startDate: Date, endDate: Date) {
+  const db = await getDb();
+  if (!db) return [];
+
+  return await db
+    .select({
+      categoryId: transactions.categoryId,
+      totalAmount: sql`SUM(${transactions.amount})`.as("totalAmount"),
+    })
+    .from(transactions)
+    .where(
+      and(
+        eq(transactions.userId, userId),
+        eq(transactions.type, "expense"),
+        gte(transactions.transactionDate, startDate),
+        lte(transactions.transactionDate, endDate)
+      )
+    )
+    .groupBy(transactions.categoryId);
+}
+
+export async function getTotalBalance(userId: number) {
+  const db = await getDb();
+  if (!db) return 0;
+
+  const result = await db
+    .select({
+      total: sql`SUM(${accounts.currentBalance})`.as("total"),
+    })
+    .from(accounts)
+    .where(eq(accounts.userId, userId));
+
+  return result[0]?.total || 0;
+}
+
+export async function getTotalDebt(userId: number) {
+  const db = await getDb();
+  if (!db) return 0;
+
+  const result = await db
+    .select({
+      total: sql`SUM(${debts.remainingAmount})`.as("total"),
+    })
+    .from(debts)
+    .where(eq(debts.userId, userId));
+
+  return result[0]?.total || 0;
+}

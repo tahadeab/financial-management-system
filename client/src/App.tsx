@@ -12,6 +12,8 @@ import Categories from "./pages/Categories";
 import Transactions from "./pages/Transactions";
 import Debts from "./pages/Debts";
 import Invoices from "./pages/Invoices";
+import Payroll from "./pages/Payroll";
+import Budget from "./pages/Budget";
 import Reports from "./pages/Reports";
 import Settings from "./pages/Settings";
 
@@ -46,6 +48,16 @@ function Router() {
       <Route path={"/invoices"}>
         <DashboardLayout>
           <Invoices />
+        </DashboardLayout>
+      </Route>
+      <Route path={"/payroll"}>
+        <DashboardLayout>
+          <Payroll />
+        </DashboardLayout>
+      </Route>
+      <Route path={"/budget"}>
+        <DashboardLayout>
+          <Budget />
         </DashboardLayout>
       </Route>
       <Route path={"/reports"}>

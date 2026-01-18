@@ -16,6 +16,7 @@ import Payroll from "./pages/Payroll";
 import Budget from "./pages/Budget";
 import Reports from "./pages/Reports";
 import Settings from "./pages/Settings";
+import Notifications from "./pages/Notifications";
 
 function Router() {
   return (
@@ -65,12 +66,17 @@ function Router() {
           <Reports />
         </DashboardLayout>
       </Route>
-      <Route path={"/settings"}>
+      <Route path="/settings">
         <DashboardLayout>
           <Settings />
         </DashboardLayout>
       </Route>
-      <Route path={"/404"} component={NotFound} />
+      <Route path="/notifications">
+        <DashboardLayout>
+          <Notifications />
+        </DashboardLayout>
+      </Route>
+      <Route path="/404" component={NotFound} />
       {/* Final fallback route */}
       <Route component={NotFound} />
     </Switch>

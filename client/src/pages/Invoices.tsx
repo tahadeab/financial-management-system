@@ -21,6 +21,7 @@ import {
 import { trpc } from "@/lib/trpc";
 import { Loader2, Plus, Edit2, Trash2, Search, Download, Eye } from "lucide-react";
 import { toast } from "sonner";
+import { InvoiceImportHandler } from "@/components/InvoiceImportHandler";
 
 interface InvoiceForm {
   invoiceNumber: string;
@@ -184,6 +185,9 @@ export default function Invoices() {
 
   return (
     <div className="space-y-6">
+      {/* Import Handler */}
+      <InvoiceImportHandler />
+
       {/* Header */}
       <div className="flex flex-col gap-4">
         <div>

@@ -5,6 +5,8 @@ import { publicProcedure, router, protectedProcedure } from "./_core/trpc";
 import { z } from "zod";
 import * as db from "./db";
 import { TRPCError } from "@trpc/server";
+import { exportRouter } from "./export-router";
+import { notificationsRouter } from "./notifications-router";
 
 // ==================== VALIDATION SCHEMAS ====================
 
@@ -565,6 +567,8 @@ export const appRouter = router({
   invoices: invoiceRouter,
   settings: settingsRouter,
   dashboard: dashboardRouter,
+  export: exportRouter,
+  notifications: notificationsRouter,
 });
 
 export type AppRouter = typeof appRouter;

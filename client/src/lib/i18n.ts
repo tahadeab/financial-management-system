@@ -17,6 +17,7 @@ export const translations = {
       budget: "الميزانيات",
       reports: "التقارير",
       settings: "الإعدادات",
+      notifications: "التنبيهات",
       logout: "تسجيل الخروج",
     },
 
@@ -300,6 +301,7 @@ export const translations = {
       budget: "Budget",
       reports: "Reports",
       settings: "Settings",
+      notifications: "Notifications",
       logout: "Logout",
     },
 

@@ -15,6 +15,13 @@
       "when": 1764664956154,
       "tag": "0001_quick_thaddeus_ross",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1769170869596,
+      "tag": "0002_crazy_smiling_tiger",
+      "breakpoints": true
     }
   ]
 }

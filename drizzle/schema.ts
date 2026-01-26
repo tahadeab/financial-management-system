@@ -233,3 +233,45 @@ export const settings = mysqlTable("settings", {
 
 export type Setting = typeof settings.$inferSelect;
 export type InsertSetting = typeof settings.$inferInsert;
+
+/**
+ * User Profile table - stores extended user profile information
+ */
+export const userProfiles = mysqlTable("userProfiles", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().unique(),
+  phoneNumber: varchar("phoneNumber", { length: 20 }),
+  companyName: varchar("companyName", { length: 255 }),
+  companyRegistration: varchar("companyRegistration", { length: 100 }),
+  taxNumber: varchar("taxNumber", { length: 50 }),
+  address: text("address"),
+  city: varchar("city", { length: 100 }),
+  country: varchar("country", { length: 100 }),
+  postalCode: varchar("postalCode", { length: 20 }),
+  profilePicture: text("profilePicture"),
+  bio: text("bio"),
+  website: varchar("website", { length: 255 }),
+  twoFactorEnabled: boolean("twoFactorEnabled").default(false).notNull(),
+  twoFactorSecret: varchar("twoFactorSecret", { length: 255 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type UserProfile = typeof userProfiles.$inferSelect;
+export type InsertUserProfile = typeof userProfiles.$inferInsert;
+
+/**
+ * Password History table - stores password change history for security
+ */
+export const passwordHistory = mysqlTable("passwordHistory", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  passwordHash: varchar("passwordHash", { length: 255 }).notNull(),
+  changedAt: timestamp("changedAt").defaultNow().notNull(),
+  changedBy: varchar("changedBy", { length: 50 }).default("user").notNull(),
+  ipAddress: varchar("ipAddress", { length: 45 }),
+  userAgent: text("userAgent"),
+});
+
+export type PasswordHistoryEntry = typeof passwordHistory.$inferSelect;
+export type InsertPasswordHistoryEntry = typeof passwordHistory.$inferInsert;

@@ -12,6 +12,10 @@ import {
   budgets,
   settings,
   auditLogs,
+  userProfiles,
+  passwordHistory,
+  InsertUserProfile,
+  InsertPasswordHistoryEntry,
 } from "../drizzle/schema";
 import { ENV } from "./_core/env";
 
@@ -720,4 +724,135 @@ export async function getTotalDebt(userId: number) {
     .where(eq(debts.userId, userId));
 
   return result[0]?.total || 0;
+}
+
+
+// ==================== USER PROFILE OPERATIONS ====================
+
+export async function getUserProfile(userId: number) {
+  const db = await getDb();
+  if (!db) return null;
+
+  const result = await db
+    .select()
+    .from(userProfiles)
+    .where(eq(userProfiles.userId, userId))
+    .limit(1);
+
+  return result[0] || null;
+}
+
+export async function createOrUpdateUserProfile(userId: number, profile: Partial<InsertUserProfile>) {
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database not available");
+  }
+
+  const existing = await getUserProfile(userId);
+
+  if (existing) {
+    await db
+      .update(userProfiles)
+      .set({
+        ...profile,
+        updatedAt: new Date(),
+      })
+      .where(eq(userProfiles.userId, userId));
+  } else {
+    await db.insert(userProfiles).values({
+      userId,
+      ...profile,
+    });
+  }
+}
+
+export async function updateUserProfilePicture(userId: number, pictureUrl: string) {
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database not available");
+  }
+
+  await createOrUpdateUserProfile(userId, {
+    profilePicture: pictureUrl,
+  });
+}
+
+// ==================== PASSWORD HISTORY OPERATIONS ====================
+
+export async function addPasswordHistory(
+  userId: number,
+  passwordHash: string,
+  ipAddress?: string,
+  userAgent?: string,
+  changedBy: "user" | "admin" = "user"
+) {
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database not available");
+  }
+
+  await db.insert(passwordHistory).values({
+    userId,
+    passwordHash,
+    ipAddress,
+    userAgent,
+    changedBy,
+  });
+}
+
+export async function getPasswordHistory(userId: number, limit = 10) {
+  const db = await getDb();
+  if (!db) return [];
+
+  const result = await db
+    .select()
+    .from(passwordHistory)
+    .where(eq(passwordHistory.userId, userId))
+    .orderBy(desc(passwordHistory.changedAt))
+    .limit(limit);
+
+  return result;
+}
+
+export async function getRecentPasswordChanges(userId: number, days = 30) {
+  const db = await getDb();
+  if (!db) return [];
+
+  const dateLimit = new Date();
+  dateLimit.setDate(dateLimit.getDate() - days);
+
+  const result = await db
+    .select()
+    .from(passwordHistory)
+    .where(
+      and(
+        eq(passwordHistory.userId, userId),
+        gte(passwordHistory.changedAt, dateLimit)
+      )
+    )
+    .orderBy(desc(passwordHistory.changedAt));
+
+  return result;
+}
+
+export async function isPasswordRecentlyUsed(userId: number, passwordHash: string, days = 12) {
+  const db = await getDb();
+  if (!db) return false;
+
+  const dateLimit = new Date();
+  dateLimit.setDate(dateLimit.getDate() - days);
+
+  const result = await db
+    .select()
+    .from(passwordHistory)
+    .where(
+      and(
+        eq(passwordHistory.userId, userId),
+        eq(passwordHistory.passwordHash, passwordHash),
+        gte(passwordHistory.changedAt, dateLimit)
+      )
+    )
+    .limit(1);
+
+  return result.length > 0;
 }

@@ -18,6 +18,7 @@ export const translations = {
       reports: "التقارير",
       settings: "الإعدادات",
       notifications: "التنبيهات",
+      profile: "الملف الشخصي",
       logout: "تسجيل الخروج",
     },
 
@@ -302,6 +303,7 @@ export const translations = {
       reports: "Reports",
       settings: "Settings",
       notifications: "Notifications",
+      profile: "My Profile",
       logout: "Logout",
     },
 

@@ -7,6 +7,7 @@ import * as db from "./db";
 import { TRPCError } from "@trpc/server";
 import { exportRouter } from "./export-router";
 import { notificationsRouter } from "./notifications-router";
+import { profileRouter } from "./profile-router";
 
 // ==================== VALIDATION SCHEMAS ====================
 
@@ -569,6 +570,7 @@ export const appRouter = router({
   dashboard: dashboardRouter,
   export: exportRouter,
   notifications: notificationsRouter,
+  profile: profileRouter,
 });
 
 export type AppRouter = typeof appRouter;

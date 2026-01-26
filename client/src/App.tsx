@@ -17,6 +17,7 @@ import Budget from "./pages/Budget";
 import Reports from "./pages/Reports";
 import Settings from "./pages/Settings";
 import Notifications from "./pages/Notifications";
+import Profile from "./pages/Profile";
 
 function Router() {
   return (
@@ -74,6 +75,11 @@ function Router() {
       <Route path="/notifications">
         <DashboardLayout>
           <Notifications />
+        </DashboardLayout>
+      </Route>
+      <Route path="/profile">
+        <DashboardLayout>
+          <Profile />
         </DashboardLayout>
       </Route>
       <Route path="/404" component={NotFound} />

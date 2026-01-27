@@ -15,6 +15,7 @@ import { Switch } from "@/components/ui/switch";
 import { trpc } from "@/lib/trpc";
 import { Loader2, Save, Bell, Lock, Eye, Globe, Palette } from "lucide-react";
 import { toast } from "sonner";
+import { TwoFactorAuthSettings } from "@/components/TwoFactorAuthSettings";
 
 export default function Settings() {
   const { t, language, setLanguage } = useLanguage();
@@ -226,83 +227,8 @@ export default function Settings() {
         </CardContent>
       </Card>
 
-      {/* Security Settings */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Lock className="w-5 h-5" />
-            {t("settings.security")}
-          </CardTitle>
-          <CardDescription>{t("settings.securityDesc")}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="font-semibold">{t("settings.twoFactor")}</p>
-              <p className="text-sm text-muted-foreground">{t("settings.twoFactorDesc")}</p>
-            </div>
-            <Switch
-              checked={settings.enableTwoFactor}
-              onCheckedChange={(checked) =>
-                setSettings({ ...settings, enableTwoFactor: checked })
-              }
-            />
-          </div>
-
-          <div className="border-t pt-4">
-            <p className="font-semibold mb-3">{t("settings.changePassword")}</p>
-            <Button variant="outline">{t("settings.changePassword")}</Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Backup Settings */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Eye className="w-5 h-5" />
-            {t("settings.backup")}
-          </CardTitle>
-          <CardDescription>{t("settings.backupDesc")}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="font-semibold">{t("settings.autoBackup")}</p>
-              <p className="text-sm text-muted-foreground">{t("settings.autoBackupDesc")}</p>
-            </div>
-            <Switch
-              checked={settings.autoBackup}
-              onCheckedChange={(checked) =>
-                setSettings({ ...settings, autoBackup: checked })
-              }
-            />
-          </div>
-
-          {settings.autoBackup && (
-            <div>
-              <label className="text-sm font-semibold">{t("settings.backupFrequency")}</label>
-              <Select value={settings.backupFrequency} onValueChange={(value) =>
-                setSettings({ ...settings, backupFrequency: value })
-              }>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="daily">{t("settings.daily")}</SelectItem>
-                  <SelectItem value="weekly">{t("settings.weekly")}</SelectItem>
-                  <SelectItem value="monthly">{t("settings.monthly")}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-
-          <div className="border-t pt-4">
-            <p className="font-semibold mb-3">{t("settings.manualBackup")}</p>
-            <Button variant="outline">{t("settings.backupNow")}</Button>
-          </div>
-        </CardContent>
-      </Card>
+      {/* Security Settings - 2FA Component */}
+      <TwoFactorAuthSettings />
 
       {/* User Account */}
       <Card>

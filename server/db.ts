@@ -14,8 +14,14 @@ import {
   auditLogs,
   userProfiles,
   passwordHistory,
+  twoFactorAuth,
+  backupCodes,
+  loginAttempts,
   InsertUserProfile,
   InsertPasswordHistoryEntry,
+  InsertTwoFactorAuth,
+  InsertBackupCode,
+  InsertLoginAttempt,
 } from "../drizzle/schema";
 import { ENV } from "./_core/env";
 
@@ -111,6 +117,22 @@ export async function getUserByOpenId(openId: string) {
     .select()
     .from(users)
     .where(eq(users.openId, openId))
+    .limit(1);
+
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function getUserById(id: number) {
+  const db = await getDb();
+  if (!db) {
+    console.warn("[Database] Cannot get user: database not available");
+    return undefined;
+  }
+
+  const result = await db
+    .select()
+    .from(users)
+    .where(eq(users.id, id))
     .limit(1);
 
   return result.length > 0 ? result[0] : undefined;
@@ -856,3 +878,232 @@ export async function isPasswordRecentlyUsed(userId: number, passwordHash: strin
 
   return result.length > 0;
 }
+
+
+// ==================== TWO-FACTOR AUTHENTICATION OPERATIONS ====================
+
+export async function setupTwoFactorAuth(userId: number, secret: string): Promise<void> {
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database not available");
+  }
+
+  try {
+    await db.insert(twoFactorAuth).values({
+      userId,
+      secret,
+      isEnabled: false,
+      method: "totp",
+    }).onDuplicateKeyUpdate({
+      set: { secret, updatedAt: new Date() },
+    });
+  } catch (error) {
+    console.error("[Database] Failed to setup 2FA:", error);
+    throw error;
+  }
+}
+
+export async function enableTwoFactorAuth(userId: number): Promise<void> {
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database not available");
+  }
+
+  try {
+    await db.update(twoFactorAuth)
+      .set({
+        isEnabled: true,
+        verifiedAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(eq(twoFactorAuth.userId, userId));
+  } catch (error) {
+    console.error("[Database] Failed to enable 2FA:", error);
+    throw error;
+  }
+}
+
+export async function disableTwoFactorAuth(userId: number): Promise<void> {
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database not available");
+  }
+
+  try {
+    await db.update(twoFactorAuth)
+      .set({
+        isEnabled: false,
+        updatedAt: new Date(),
+      })
+      .where(eq(twoFactorAuth.userId, userId));
+
+    // Delete backup codes when disabling 2FA
+    await db.delete(backupCodes).where(eq(backupCodes.userId, userId));
+  } catch (error) {
+    console.error("[Database] Failed to disable 2FA:", error);
+    throw error;
+  }
+}
+
+export async function getTwoFactorAuth(userId: number) {
+  const db = await getDb();
+  if (!db) {
+    return null;
+  }
+
+  try {
+    const result = await db.select().from(twoFactorAuth)
+      .where(eq(twoFactorAuth.userId, userId))
+      .limit(1);
+    return result.length > 0 ? result[0] : null;
+  } catch (error) {
+    console.error("[Database] Failed to get 2FA:", error);
+    return null;
+  }
+}
+
+export async function addBackupCodes(userId: number, codes: string[]): Promise<void> {
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database not available");
+  }
+
+  try {
+    // Delete existing codes
+    await db.delete(backupCodes).where(eq(backupCodes.userId, userId));
+
+    // Insert new codes
+    const backupCodeRecords = codes.map(code => ({
+      userId,
+      code,
+      isUsed: false,
+    }));
+
+    await db.insert(backupCodes).values(backupCodeRecords);
+  } catch (error) {
+    console.error("[Database] Failed to add backup codes:", error);
+    throw error;
+  }
+}
+
+export async function getBackupCodes(userId: number) {
+  const db = await getDb();
+  if (!db) {
+    return [];
+  }
+
+  try {
+    return await db.select().from(backupCodes)
+      .where(and(
+        eq(backupCodes.userId, userId),
+        eq(backupCodes.isUsed, false)
+      ));
+  } catch (error) {
+    console.error("[Database] Failed to get backup codes:", error);
+    return [];
+  }
+}
+
+export async function useBackupCode(userId: number, code: string): Promise<boolean> {
+  const db = await getDb();
+  if (!db) {
+    return false;
+  }
+
+  try {
+    await db.update(backupCodes)
+      .set({
+        isUsed: true,
+        usedAt: new Date(),
+      })
+      .where(and(
+        eq(backupCodes.userId, userId),
+        eq(backupCodes.code, code),
+        eq(backupCodes.isUsed, false)
+      ));
+
+    // Verify the code was actually updated
+    const result = await db.select().from(backupCodes)
+      .where(and(
+        eq(backupCodes.userId, userId),
+        eq(backupCodes.code, code),
+        eq(backupCodes.isUsed, true)
+      ));
+
+    return result.length > 0;
+  } catch (error) {
+    console.error("[Database] Failed to use backup code:", error);
+    return false;
+  }
+}
+
+export async function recordLoginAttempt(
+  userId: number | undefined,
+  email: string | undefined,
+  ipAddress: string,
+  userAgent: string | undefined,
+  success: boolean,
+  failureReason?: string,
+  twoFactorVerified: boolean = false
+): Promise<void> {
+  const db = await getDb();
+  if (!db) {
+    return;
+  }
+
+  try {
+    await db.insert(loginAttempts).values({
+      userId,
+      email,
+      ipAddress,
+      userAgent,
+      success,
+      failureReason,
+      twoFactorVerified,
+    });
+  } catch (error) {
+    console.error("[Database] Failed to record login attempt:", error);
+  }
+}
+
+export async function getLoginAttempts(userId: number, limit: number = 10) {
+  const db = await getDb();
+  if (!db) {
+    return [];
+  }
+
+  try {
+    return await db.select().from(loginAttempts)
+      .where(eq(loginAttempts.userId, userId))
+      .orderBy(desc(loginAttempts.attemptedAt))
+      .limit(limit);
+  } catch (error) {
+    console.error("[Database] Failed to get login attempts:", error);
+    return [];
+  }
+}
+
+export async function getRecentFailedAttempts(ipAddress: string, minutes: number = 15): Promise<number> {
+  const db = await getDb();
+  if (!db) {
+    return 0;
+  }
+
+  try {
+    const cutoffTime = new Date(Date.now() - minutes * 60 * 1000);
+    const result = await db.select({ count: sql<number>`COUNT(*)` })
+      .from(loginAttempts)
+      .where(and(
+        eq(loginAttempts.ipAddress, ipAddress),
+        eq(loginAttempts.success, false),
+        gte(loginAttempts.attemptedAt, cutoffTime)
+      ));
+
+    return result[0]?.count || 0;
+  } catch (error) {
+    console.error("[Database] Failed to get failed attempts:", error);
+    return 0;
+  }
+}
+
+// This is a placeholder - will be replaced with proper function

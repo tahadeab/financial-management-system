@@ -273,6 +273,37 @@ export const translations = {
       empty: "لا توجد ميزانيات",
     },
 
+
+    // Two-Factor Authentication
+    twoFactorAuth: {
+      title: "المصادقة الثنائية",
+      description: "تحسين أمان حسابك باستخدام المصادقة الثنائية",
+      enable: "تفعيل المصادقة الثنائية",
+      disable: "تعطيل المصادقة الثنائية",
+      enabled: "مفعلة",
+      disabled: "معطلة",
+      setup: "إعداد المصادقة الثنائية",
+      setupDescription: "استخدم تطبيق المصادقة مثل Google Authenticator أو Microsoft Authenticator",
+      scanQRCode: "امسح رمز QR",
+      enterCode: "أدخل الرمز من تطبيق المصادقة",
+      verificationCode: "رمز التحقق",
+      backupCodes: "رموز النسخ الاحتياطية",
+      backupCodesDescription: "احفظ هذه الرموز في مكان آمن. يمكنك استخدام كل رمز مرة واحدة فقط",
+      copyBackupCodes: "نسخ الرموز",
+      downloadBackupCodes: "تحميل الرموز",
+      verifyCode: "التحقق من الرمز",
+      confirmDisable: "هل أنت متأكد من رغبتك في تعطيل المصادقة الثنائية؟",
+      invalidCode: "رمز غير صحيح",
+      codeExpired: "انتهت صلاحية الرمز",
+      setupSuccess: "تم إعداد المصادقة الثنائية بنجاح",
+      disableSuccess: "تم تعطيل المصادقة الثنائية بنجاح",
+      loginAttempts: "محاولات تسجيل الدخول",
+      lastLogin: "آخر تسجيل دخول",
+      ipAddress: "عنوان IP",
+      device: "الجهاز",
+      time: "الوقت",
+    },
+
     // Messages
     messages: {
       confirmDelete: "هل أنت متأكد من رغبتك في حذف هذا العنصر؟",
@@ -556,6 +587,37 @@ export const translations = {
       deleted: "Budget deleted successfully",
       confirmDelete: "Are you sure you want to delete this budget?",
       empty: "No budgets found",
+    },
+
+
+    // Two-Factor Authentication
+    twoFactorAuth: {
+      title: "Two-Factor Authentication",
+      description: "Enhance your account security with two-factor authentication",
+      enable: "Enable Two-Factor Authentication",
+      disable: "Disable Two-Factor Authentication",
+      enabled: "Enabled",
+      disabled: "Disabled",
+      setup: "Setup Two-Factor Authentication",
+      setupDescription: "Use an authenticator app like Google Authenticator or Microsoft Authenticator",
+      scanQRCode: "Scan QR Code",
+      enterCode: "Enter the code from your authenticator app",
+      verificationCode: "Verification Code",
+      backupCodes: "Backup Codes",
+      backupCodesDescription: "Save these codes in a safe place. You can use each code only once",
+      copyBackupCodes: "Copy Codes",
+      downloadBackupCodes: "Download Codes",
+      verifyCode: "Verify Code",
+      confirmDisable: "Are you sure you want to disable two-factor authentication?",
+      invalidCode: "Invalid code",
+      codeExpired: "Code has expired",
+      setupSuccess: "Two-factor authentication setup successfully",
+      disableSuccess: "Two-factor authentication disabled successfully",
+      loginAttempts: "Login Attempts",
+      lastLogin: "Last Login",
+      ipAddress: "IP Address",
+      device: "Device",
+      time: "Time",
     },
 
     // Messages

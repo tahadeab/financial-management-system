@@ -547,6 +547,183 @@ const dashboardRouter = router({
     }),
 });
 
+// ==================== TWO-FACTOR AUTHENTICATION ROUTER ====================
+
+const twoFactorAuthRouter = router({
+  generateSecret: protectedProcedure.mutation(async ({ ctx }) => {
+    try {
+      const speakeasy = require("speakeasy");
+      const qrcode = require("qrcode");
+
+      const secret = speakeasy.generateSecret({
+        name: `Financial Management (${ctx.user.email})`,
+        issuer: "Financial Management System",
+        length: 32,
+      });
+
+      await db.setupTwoFactorAuth(ctx.user.id, secret.base32);
+      const qrCodeUrl = await qrcode.toDataURL(secret.otpauth_url);
+
+      return {
+        secret: secret.base32,
+        qrCode: qrCodeUrl,
+      };
+    } catch (error) {
+      console.error("[2FA] Failed to generate secret:", error);
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message: "Failed to generate 2FA secret",
+      });
+    }
+  }),
+
+  verify: protectedProcedure
+    .input(
+      z.object({
+        code: z.string().length(6).regex(/^\d{6}$/),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      try {
+        const speakeasy = require("speakeasy");
+        const twoFaConfig = await db.getTwoFactorAuth(ctx.user.id);
+
+        if (!twoFaConfig) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "2FA not configured",
+          });
+        }
+
+        const verified = speakeasy.totp.verify({
+          secret: twoFaConfig.secret,
+          encoding: "base32",
+          token: input.code,
+          window: 2,
+        });
+
+        if (!verified) {
+          throw new TRPCError({
+            code: "UNAUTHORIZED",
+            message: "Invalid verification code",
+          });
+        }
+
+        await db.enableTwoFactorAuth(ctx.user.id);
+
+        const backupCodes = Array.from({ length: 10 }, () =>
+          Math.random().toString(36).substring(2, 10).toUpperCase()
+        );
+        await db.addBackupCodes(ctx.user.id, backupCodes);
+
+        return {
+          success: true,
+          backupCodes,
+        };
+      } catch (error) {
+        if (error instanceof TRPCError) throw error;
+        console.error("[2FA] Verification failed:", error);
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Verification failed",
+        });
+      }
+    }),
+
+  disable: protectedProcedure
+    .input(
+      z.object({
+        password: z.string().min(1),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      try {
+        await db.disableTwoFactorAuth(ctx.user.id);
+        return { success: true };
+      } catch (error) {
+        if (error instanceof TRPCError) throw error;
+        console.error("[2FA] Disable failed:", error);
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Failed to disable 2FA",
+        });
+      }
+    }),
+
+  getStatus: protectedProcedure.query(async ({ ctx }) => {
+    try {
+      const twoFaConfig = await db.getTwoFactorAuth(ctx.user.id);
+      return {
+        isEnabled: twoFaConfig?.isEnabled || false,
+        method: twoFaConfig?.method || "totp",
+        verifiedAt: twoFaConfig?.verifiedAt,
+      };
+    } catch (error) {
+      console.error("[2FA] Failed to get status:", error);
+      return {
+        isEnabled: false,
+        method: "totp",
+        verifiedAt: null,
+      };
+    }
+  }),
+
+  getBackupCodes: protectedProcedure.query(async ({ ctx }) => {
+    try {
+      const codes = await db.getBackupCodes(ctx.user.id);
+      return codes.map((c) => ({
+        code: c.code,
+        isUsed: c.isUsed,
+        usedAt: c.usedAt,
+      }));
+    } catch (error) {
+      console.error("[2FA] Failed to get backup codes:", error);
+      return [];
+    }
+  }),
+
+  useBackupCode: protectedProcedure
+    .input(
+      z.object({
+        code: z.string().min(1),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      try {
+        const success = await db.useBackupCode(ctx.user.id, input.code);
+        if (!success) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "Invalid or already used backup code",
+          });
+        }
+        return { success: true };
+      } catch (error) {
+        if (error instanceof TRPCError) throw error;
+        console.error("[2FA] Backup code usage failed:", error);
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Failed to use backup code",
+        });
+      }
+    }),
+
+  getLoginAttempts: protectedProcedure
+    .input(
+      z.object({
+        limit: z.number().int().min(1).max(100).default(10),
+      })
+    )
+    .query(async ({ ctx, input }) => {
+      try {
+        return await db.getLoginAttempts(ctx.user.id, input.limit);
+      } catch (error) {
+        console.error("[2FA] Failed to get login attempts:", error);
+        return [];
+      }
+    }),
+});
+
 // ==================== MAIN ROUTER ====================
 
 export const appRouter = router({
@@ -571,6 +748,7 @@ export const appRouter = router({
   export: exportRouter,
   notifications: notificationsRouter,
   profile: profileRouter,
+  twoFactorAuth: twoFactorAuthRouter,
 });
 
 export type AppRouter = typeof appRouter;

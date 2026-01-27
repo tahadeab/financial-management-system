@@ -275,3 +275,52 @@ export const passwordHistory = mysqlTable("passwordHistory", {
 
 export type PasswordHistoryEntry = typeof passwordHistory.$inferSelect;
 export type InsertPasswordHistoryEntry = typeof passwordHistory.$inferInsert;
+
+
+/**
+ * Two-Factor Authentication table - stores 2FA settings and secrets
+ */
+export const twoFactorAuth = mysqlTable("twoFactorAuth", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().unique(),
+  secret: varchar("secret", { length: 255 }).notNull(),
+  isEnabled: boolean("isEnabled").default(false).notNull(),
+  method: mysqlEnum("method", ["totp", "sms", "email"]).default("totp").notNull(),
+  verifiedAt: timestamp("verifiedAt"),
+  backupCodesUsed: int("backupCodesUsed").default(0).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type TwoFactorAuth = typeof twoFactorAuth.$inferSelect;
+export type InsertTwoFactorAuth = typeof twoFactorAuth.$inferInsert;
+
+/**
+ * Backup Codes table - stores backup codes for 2FA recovery
+ */
+export const backupCodes = mysqlTable("backupCodes", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  code: varchar("code", { length: 20 }).notNull().unique(),
+  isUsed: boolean("isUsed").default(false).notNull(),
+  usedAt: timestamp("usedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type BackupCode = typeof backupCodes.$inferSelect;
+export type InsertBackupCode = typeof backupCodes.$inferInsert;
+
+/**
+ * Login Attempts table - tracks login attempts for security monitoring
+ */
+export const loginAttempts = mysqlTable("loginAttempts", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId"),
+  email: varchar("email", { length: 320 }),
+  ipAddress: varchar("ipAddress", { length: 45 }).notNull(),
+  userAgent: text("userAgent"),
+  success: boolean("success").default(false).notNull(),
+  failureReason: varchar("failureReason", { length: 255 }),
+  twoFactorVerified: boolean("twoFactorVerified").default(false).notNull(),
+  attemptedAt: timestamp("attemptedAt").defaultNow().notNull(),
+});
+export type LoginAttempt = typeof loginAttempts.$inferSelect;
+export type InsertLoginAttempt = typeof loginAttempts.$inferInsert;

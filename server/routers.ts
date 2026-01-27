@@ -726,6 +726,195 @@ const twoFactorAuthRouter = router({
 
 // ==================== MAIN ROUTER ====================
 
+// ==================== SECURITY DASHBOARD ROUTER ====================
+
+const securityDashboardRouter = router({
+  // Trusted Devices
+  getTrustedDevices: protectedProcedure.query(async ({ ctx }) => {
+    try {
+      return await db.getTrustedDevices(ctx.user.id);
+    } catch (error) {
+      console.error("[Security] Failed to get trusted devices:", error);
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message: "Failed to get trusted devices",
+      });
+    }
+  }),
+
+  removeTrustedDevice: protectedProcedure
+    .input(z.object({ deviceId: z.number().int().positive() }))
+    .mutation(async ({ ctx, input }) => {
+      try {
+        await db.removeTrustedDevice(ctx.user.id, input.deviceId);
+        await db.recordSecurityEvent({
+          userId: ctx.user.id,
+          eventType: "device_removed",
+          severity: "medium",
+          description: `Device removed from trusted devices`,
+          ipAddress: ctx.req.ip,
+          userAgent: ctx.req.headers["user-agent"],
+        });
+        return { success: true };
+      } catch (error) {
+        console.error("[Security] Failed to remove trusted device:", error);
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Failed to remove trusted device",
+        });
+      }
+    }),
+
+  removeAllTrustedDevices: protectedProcedure.mutation(async ({ ctx }) => {
+    try {
+      await db.removeAllTrustedDevices(ctx.user.id);
+      await db.recordSecurityEvent({
+        userId: ctx.user.id,
+        eventType: "device_removed",
+        severity: "high",
+        description: `All trusted devices removed`,
+        ipAddress: ctx.req.ip,
+        userAgent: ctx.req.headers["user-agent"],
+      });
+      return { success: true };
+    } catch (error) {
+      console.error("[Security] Failed to remove all trusted devices:", error);
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message: "Failed to remove all trusted devices",
+      });
+    }
+  }),
+
+  // Active Sessions
+  getActiveSessions: protectedProcedure.query(async ({ ctx }) => {
+    try {
+      return await db.getActiveSessions(ctx.user.id);
+    } catch (error) {
+      console.error("[Security] Failed to get active sessions:", error);
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message: "Failed to get active sessions",
+      });
+    }
+  }),
+
+  terminateSession: protectedProcedure
+    .input(z.object({ sessionId: z.string().min(1) }))
+    .mutation(async ({ ctx, input }) => {
+      try {
+        await db.terminateSession(ctx.user.id, input.sessionId);
+        await db.recordSecurityEvent({
+          userId: ctx.user.id,
+          eventType: "session_terminated",
+          severity: "medium",
+          description: `Session terminated`,
+          ipAddress: ctx.req.ip,
+          userAgent: ctx.req.headers["user-agent"],
+        });
+        return { success: true };
+      } catch (error) {
+        console.error("[Security] Failed to terminate session:", error);
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Failed to terminate session",
+        });
+      }
+    }),
+
+  terminateAllSessions: protectedProcedure.mutation(async ({ ctx }) => {
+    try {
+      await db.terminateAllSessions(ctx.user.id);
+      await db.recordSecurityEvent({
+        userId: ctx.user.id,
+        eventType: "session_terminated",
+        severity: "high",
+        description: `All sessions terminated`,
+        ipAddress: ctx.req.ip,
+        userAgent: ctx.req.headers["user-agent"],
+      });
+      return { success: true };
+    } catch (error) {
+      console.error("[Security] Failed to terminate all sessions:", error);
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message: "Failed to terminate all sessions",
+      });
+    }
+  }),
+
+  // Security Events
+  getSecurityEvents: protectedProcedure
+    .input(z.object({ limit: z.number().int().min(1).max(100).default(50) }))
+    .query(async ({ ctx, input }) => {
+      try {
+        return await db.getSecurityEvents(ctx.user.id, input.limit);
+      } catch (error) {
+        console.error("[Security] Failed to get security events:", error);
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Failed to get security events",
+        });
+      }
+    }),
+
+  getUnresolvedSecurityEvents: protectedProcedure.query(async ({ ctx }) => {
+    try {
+      return await db.getUnresolvedSecurityEvents(ctx.user.id);
+    } catch (error) {
+      console.error("[Security] Failed to get unresolved events:", error);
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message: "Failed to get unresolved events",
+      });
+    }
+  }),
+
+  markEventAsResolved: protectedProcedure
+    .input(z.object({ eventId: z.number().int().positive() }))
+    .mutation(async ({ ctx, input }) => {
+      try {
+        await db.markSecurityEventAsResolved(input.eventId);
+        return { success: true };
+      } catch (error) {
+        console.error("[Security] Failed to mark event as resolved:", error);
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Failed to mark event as resolved",
+        });
+      }
+    }),
+
+  getHighSeverityEvents: protectedProcedure
+    .input(z.object({ days: z.number().int().min(1).default(7) }))
+    .query(async ({ ctx, input }) => {
+      try {
+        return await db.getHighSeverityEvents(ctx.user.id, input.days);
+      } catch (error) {
+        console.error("[Security] Failed to get high severity events:", error);
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Failed to get high severity events",
+        });
+      }
+    }),
+
+  // Login History
+  getLoginHistory: protectedProcedure
+    .input(z.object({ limit: z.number().int().min(1).max(100).default(20) }))
+    .query(async ({ ctx, input }) => {
+      try {
+        return await db.getLoginAttempts(ctx.user.id, input.limit);
+      } catch (error) {
+        console.error("[Security] Failed to get login history:", error);
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Failed to get login history",
+        });
+      }
+    }),
+});
+
 export const appRouter = router({
   system: systemRouter,
   auth: router({
@@ -749,6 +938,7 @@ export const appRouter = router({
   notifications: notificationsRouter,
   profile: profileRouter,
   twoFactorAuth: twoFactorAuthRouter,
+  securityDashboard: securityDashboardRouter,
 });
 
 export type AppRouter = typeof appRouter;

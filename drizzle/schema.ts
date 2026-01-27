@@ -324,3 +324,78 @@ export const loginAttempts = mysqlTable("loginAttempts", {
 });
 export type LoginAttempt = typeof loginAttempts.$inferSelect;
 export type InsertLoginAttempt = typeof loginAttempts.$inferInsert;
+
+/**
+ * Trusted Devices table - stores devices that users have marked as trusted
+ */
+export const trustedDevices = mysqlTable("trustedDevices", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  deviceName: varchar("deviceName", { length: 255 }).notNull(),
+  deviceType: mysqlEnum("deviceType", ["desktop", "mobile", "tablet", "other"]).default("desktop").notNull(),
+  fingerprint: varchar("fingerprint", { length: 255 }).notNull().unique(),
+  ipAddress: varchar("ipAddress", { length: 45 }).notNull(),
+  userAgent: text("userAgent"),
+  browser: varchar("browser", { length: 100 }),
+  operatingSystem: varchar("operatingSystem", { length: 100 }),
+  lastUsedAt: timestamp("lastUsedAt").defaultNow().notNull(),
+  isTrusted: boolean("isTrusted").default(false).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type TrustedDevice = typeof trustedDevices.$inferSelect;
+export type InsertTrustedDevice = typeof trustedDevices.$inferInsert;
+
+/**
+ * Session Management table - tracks active sessions for security
+ */
+export const sessionManagement = mysqlTable("sessionManagement", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  sessionId: varchar("sessionId", { length: 255 }).notNull().unique(),
+  deviceId: int("deviceId"),
+  ipAddress: varchar("ipAddress", { length: 45 }).notNull(),
+  userAgent: text("userAgent"),
+  browser: varchar("browser", { length: 100 }),
+  operatingSystem: varchar("operatingSystem", { length: 100 }),
+  location: varchar("location", { length: 255 }),
+  latitude: decimal("latitude", { precision: 10, scale: 8 }),
+  longitude: decimal("longitude", { precision: 11, scale: 8 }),
+  isActive: boolean("isActive").default(true).notNull(),
+  lastActivityAt: timestamp("lastActivityAt").defaultNow().notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  expiresAt: timestamp("expiresAt"),
+});
+export type SessionManagement = typeof sessionManagement.$inferSelect;
+export type InsertSessionManagement = typeof sessionManagement.$inferInsert;
+
+/**
+ * Security Events table - logs security-related events
+ */
+export const securityEvents = mysqlTable("securityEvents", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  eventType: mysqlEnum("eventType", [
+    "login_success",
+    "login_failed",
+    "login_2fa_failed",
+    "device_added",
+    "device_removed",
+    "device_trusted",
+    "device_untrusted",
+    "session_terminated",
+    "suspicious_activity",
+    "password_changed",
+    "2fa_enabled",
+    "2fa_disabled",
+  ]).notNull(),
+  severity: mysqlEnum("severity", ["low", "medium", "high", "critical"]).default("low").notNull(),
+  description: text("description"),
+  ipAddress: varchar("ipAddress", { length: 45 }),
+  userAgent: text("userAgent"),
+  deviceName: varchar("deviceName", { length: 255 }),
+  isResolved: boolean("isResolved").default(false).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type SecurityEvent = typeof securityEvents.$inferSelect;
+export type InsertSecurityEvent = typeof securityEvents.$inferInsert;

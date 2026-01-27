@@ -17,11 +17,17 @@ import {
   twoFactorAuth,
   backupCodes,
   loginAttempts,
+  trustedDevices,
+  sessionManagement,
+  securityEvents,
   InsertUserProfile,
   InsertPasswordHistoryEntry,
   InsertTwoFactorAuth,
   InsertBackupCode,
   InsertLoginAttempt,
+  InsertTrustedDevice,
+  InsertSessionManagement,
+  InsertSecurityEvent,
 } from "../drizzle/schema";
 import { ENV } from "./_core/env";
 
@@ -1107,3 +1113,311 @@ export async function getRecentFailedAttempts(ipAddress: string, minutes: number
 }
 
 // This is a placeholder - will be replaced with proper function
+
+// ==================== TRUSTED DEVICES OPERATIONS ====================
+
+export async function addTrustedDevice(device: InsertTrustedDevice): Promise<void> {
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database not available");
+  }
+
+  try {
+    await db.insert(trustedDevices).values(device);
+  } catch (error) {
+    console.error("[Database] Failed to add trusted device:", error);
+    throw error;
+  }
+}
+
+export async function getTrustedDevices(userId: number) {
+  const db = await getDb();
+  if (!db) {
+    return [];
+  }
+
+  try {
+    return await db.select().from(trustedDevices)
+      .where(eq(trustedDevices.userId, userId))
+      .orderBy(desc(trustedDevices.lastUsedAt));
+  } catch (error) {
+    console.error("[Database] Failed to get trusted devices:", error);
+    return [];
+  }
+}
+
+export async function getTrustedDevice(userId: number, fingerprint: string) {
+  const db = await getDb();
+  if (!db) {
+    return null;
+  }
+
+  try {
+    const result = await db.select().from(trustedDevices)
+      .where(and(
+        eq(trustedDevices.userId, userId),
+        eq(trustedDevices.fingerprint, fingerprint)
+      ))
+      .limit(1);
+    return result.length > 0 ? result[0] : null;
+  } catch (error) {
+    console.error("[Database] Failed to get trusted device:", error);
+    return null;
+  }
+}
+
+export async function updateTrustedDeviceLastUsed(deviceId: number): Promise<void> {
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database not available");
+  }
+
+  try {
+    await db.update(trustedDevices)
+      .set({
+        lastUsedAt: new Date(),
+      })
+      .where(eq(trustedDevices.id, deviceId));
+  } catch (error) {
+    console.error("[Database] Failed to update device last used:", error);
+    throw error;
+  }
+}
+
+export async function removeTrustedDevice(userId: number, deviceId: number): Promise<void> {
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database not available");
+  }
+
+  try {
+    await db.delete(trustedDevices)
+      .where(and(
+        eq(trustedDevices.userId, userId),
+        eq(trustedDevices.id, deviceId)
+      ));
+  } catch (error) {
+    console.error("[Database] Failed to remove trusted device:", error);
+    throw error;
+  }
+}
+
+export async function removeAllTrustedDevices(userId: number): Promise<void> {
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database not available");
+  }
+
+  try {
+    await db.delete(trustedDevices)
+      .where(eq(trustedDevices.userId, userId));
+  } catch (error) {
+    console.error("[Database] Failed to remove all trusted devices:", error);
+    throw error;
+  }
+}
+
+// ==================== SESSION MANAGEMENT OPERATIONS ====================
+
+export async function createSession(session: InsertSessionManagement): Promise<void> {
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database not available");
+  }
+
+  try {
+    await db.insert(sessionManagement).values(session);
+  } catch (error) {
+    console.error("[Database] Failed to create session:", error);
+    throw error;
+  }
+}
+
+export async function getActiveSessions(userId: number) {
+  const db = await getDb();
+  if (!db) {
+    return [];
+  }
+
+  try {
+    return await db.select().from(sessionManagement)
+      .where(and(
+        eq(sessionManagement.userId, userId),
+        eq(sessionManagement.isActive, true)
+      ))
+      .orderBy(desc(sessionManagement.lastActivityAt));
+  } catch (error) {
+    console.error("[Database] Failed to get active sessions:", error);
+    return [];
+  }
+}
+
+export async function getSession(userId: number, sessionId: string) {
+  const db = await getDb();
+  if (!db) {
+    return null;
+  }
+
+  try {
+    const result = await db.select().from(sessionManagement)
+      .where(and(
+        eq(sessionManagement.userId, userId),
+        eq(sessionManagement.sessionId, sessionId)
+      ))
+      .limit(1);
+    return result.length > 0 ? result[0] : null;
+  } catch (error) {
+    console.error("[Database] Failed to get session:", error);
+    return null;
+  }
+}
+
+export async function updateSessionLastActivity(sessionId: string): Promise<void> {
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database not available");
+  }
+
+  try {
+    await db.update(sessionManagement)
+      .set({
+        lastActivityAt: new Date(),
+      })
+      .where(eq(sessionManagement.sessionId, sessionId));
+  } catch (error) {
+    console.error("[Database] Failed to update session activity:", error);
+    throw error;
+  }
+}
+
+export async function terminateSession(userId: number, sessionId: string): Promise<void> {
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database not available");
+  }
+
+  try {
+    await db.update(sessionManagement)
+      .set({
+        isActive: false,
+      })
+      .where(and(
+        eq(sessionManagement.userId, userId),
+        eq(sessionManagement.sessionId, sessionId)
+      ));
+  } catch (error) {
+    console.error("[Database] Failed to terminate session:", error);
+    throw error;
+  }
+}
+
+export async function terminateAllSessions(userId: number): Promise<void> {
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database not available");
+  }
+
+  try {
+    await db.update(sessionManagement)
+      .set({
+        isActive: false,
+      })
+      .where(eq(sessionManagement.userId, userId));
+  } catch (error) {
+    console.error("[Database] Failed to terminate all sessions:", error);
+    throw error;
+  }
+}
+
+// ==================== SECURITY EVENTS OPERATIONS ====================
+
+export async function recordSecurityEvent(event: InsertSecurityEvent): Promise<void> {
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database not available");
+  }
+
+  try {
+    await db.insert(securityEvents).values(event);
+  } catch (error) {
+    console.error("[Database] Failed to record security event:", error);
+    throw error;
+  }
+}
+
+export async function getSecurityEvents(userId: number, limit: number = 50) {
+  const db = await getDb();
+  if (!db) {
+    return [];
+  }
+
+  try {
+    return await db.select().from(securityEvents)
+      .where(eq(securityEvents.userId, userId))
+      .orderBy(desc(securityEvents.createdAt))
+      .limit(limit);
+  } catch (error) {
+    console.error("[Database] Failed to get security events:", error);
+    return [];
+  }
+}
+
+export async function getUnresolvedSecurityEvents(userId: number) {
+  const db = await getDb();
+  if (!db) {
+    return [];
+  }
+
+  try {
+    return await db.select().from(securityEvents)
+      .where(and(
+        eq(securityEvents.userId, userId),
+        eq(securityEvents.isResolved, false)
+      ))
+      .orderBy(desc(securityEvents.createdAt));
+  } catch (error) {
+    console.error("[Database] Failed to get unresolved security events:", error);
+    return [];
+  }
+}
+
+export async function markSecurityEventAsResolved(eventId: number): Promise<void> {
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database not available");
+  }
+
+  try {
+    await db.update(securityEvents)
+      .set({
+        isResolved: true,
+      })
+      .where(eq(securityEvents.id, eventId));
+  } catch (error) {
+    console.error("[Database] Failed to mark event as resolved:", error);
+    throw error;
+  }
+}
+
+export async function getHighSeverityEvents(userId: number, days: number = 7) {
+  const db = await getDb();
+  if (!db) {
+    return [];
+  }
+
+  try {
+    const cutoffDate = new Date();
+    cutoffDate.setDate(cutoffDate.getDate() - days);
+
+    return await db.select().from(securityEvents)
+      .where(and(
+        eq(securityEvents.userId, userId),
+        gte(securityEvents.createdAt, cutoffDate),
+        eq(securityEvents.isResolved, false)
+      ))
+      .orderBy(desc(securityEvents.createdAt));
+  } catch (error) {
+    console.error("[Database] Failed to get high severity events:", error);
+    return [];
+  }
+}

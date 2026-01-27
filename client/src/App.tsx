@@ -18,6 +18,7 @@ import Reports from "./pages/Reports";
 import Settings from "./pages/Settings";
 import Notifications from "./pages/Notifications";
 import Profile from "./pages/Profile";
+import SecurityDashboardPage from "./pages/SecurityDashboard";
 
 function Router() {
   return (
@@ -75,6 +76,11 @@ function Router() {
       <Route path="/notifications">
         <DashboardLayout>
           <Notifications />
+        </DashboardLayout>
+      </Route>
+      <Route path="/security">
+        <DashboardLayout>
+          <SecurityDashboardPage />
         </DashboardLayout>
       </Route>
       <Route path="/profile">

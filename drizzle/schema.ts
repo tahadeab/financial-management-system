@@ -154,13 +154,13 @@ export const invoices = mysqlTable("invoices", {
   invoiceNumber: varchar("invoiceNumber", { length: 100 }).notNull(),
   vendorNameAr: varchar("vendorNameAr", { length: 255 }).notNull(),
   vendorNameEn: varchar("vendorNameEn", { length: 255 }).notNull(),
-  invoiceDate: datetime("invoiceDate").notNull(),
-  dueDate: datetime("dueDate"),
+  invoiceDate: timestamp("invoiceDate").notNull(),
+  dueDate: timestamp("dueDate"),
   totalAmount: int("totalAmount").notNull(), // in cents
   taxAmount: int("taxAmount").default(0), // in cents
   discountAmount: int("discountAmount").default(0), // in cents
   status: mysqlEnum("status", ["draft", "pending", "approved", "paid", "rejected"]).default("pending").notNull(),
-  fileUrl: text("fileUrl").notNull(),
+  fileUrl: varchar("fileUrl", { length: 2048 }).notNull(),
   fileName: varchar("fileName", { length: 255 }).notNull(),
   fileType: varchar("fileType", { length: 20 }).notNull(), // pdf, xlsx, jpg, etc.
   description: text("description"),

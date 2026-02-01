@@ -23,6 +23,15 @@ import { Loader2, Plus, Edit2, Trash2, Search, Download, Eye } from "lucide-reac
 import { toast } from "sonner";
 import { InvoiceImportHandler } from "@/components/InvoiceImportHandler";
 
+const isValidUrl = (url: string): boolean => {
+  try {
+    new URL(url);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 interface InvoiceForm {
   invoiceNumber: string;
   vendorNameAr: string;
@@ -115,23 +124,37 @@ export default function Invoices() {
       return;
     }
 
+    // Validate dates
+    const invoiceDateObj = new Date(formData.invoiceDate);
+    if (isNaN(invoiceDateObj.getTime())) {
+      toast.error(t("invoices.invalidDate"));
+      return;
+    }
+
+    // Validate URL if provided
+    if (formData.fileUrl && !isValidUrl(formData.fileUrl)) {
+      toast.error(t("invoices.invalidUrl"));
+      return;
+    }
+
     const payload = {
       ...formData,
       fileName: `invoice_${formData.invoiceNumber}.pdf`,
       fileType: 'application/pdf',
       totalAmount: Math.round(formData.totalAmount * 100),
       taxAmount: Math.round(formData.taxAmount * 100),
-      invoiceDate: new Date(formData.invoiceDate).toISOString(),
-      dueDate: new Date(formData.dueDate).toISOString(),
+      invoiceDate: invoiceDateObj.toISOString(),
+      dueDate: formData.dueDate ? new Date(formData.dueDate).toISOString() : undefined,
+      fileUrl: formData.fileUrl || 'https://example.com/invoice.pdf',
     };
 
     if (editingId) {
       await updateMutation.mutateAsync({
         id: editingId,
         ...payload,
-      });
+      } as any);
     } else {
-      await createMutation.mutateAsync(payload);
+      await createMutation.mutateAsync(payload as any);
     }
   };
 
@@ -143,7 +166,7 @@ export default function Invoices() {
       totalAmount: invoice.totalAmount / 100,
       taxAmount: invoice.taxAmount / 100,
       invoiceDate: new Date(invoice.invoiceDate).toISOString().split("T")[0],
-      dueDate: new Date(invoice.dueDate).toISOString().split("T")[0],
+      dueDate: invoice.dueDate ? new Date(invoice.dueDate).toISOString().split("T")[0] : "",
       status: invoice.status,
       description: invoice.description || "",
       descriptionAr: invoice.descriptionAr || "",

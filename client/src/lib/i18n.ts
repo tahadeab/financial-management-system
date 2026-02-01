@@ -360,6 +360,14 @@ export const translations = {
       emptyList: "القائمة فارغة",
       selectItem: "يرجى تحديد عنصر",
     },
+
+    // Theme
+    theme: {
+      light: "الوضع الفاتح",
+      dark: "الوضع المظلم",
+      system: "إعدادات النظام",
+      toggle: "تبديل الوضع",
+    },
   },
 
   en: {
@@ -714,8 +722,16 @@ export const translations = {
       invalidInput: "Invalid input",
       noData: "No data available",
       loadingData: "Loading data...",
-      emptyList: "List is empty",
+      emptyList: "Empty list",
       selectItem: "Please select an item",
+    },
+
+    // Theme
+    theme: {
+      light: "Light Mode",
+      dark: "Dark Mode",
+      system: "System Settings",
+      toggle: "Toggle Theme",
     },
   },
 };

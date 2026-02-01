@@ -99,7 +99,7 @@ function App() {
   return (
     <ErrorBoundary>
       <LanguageProvider>
-        <ThemeProvider defaultTheme="light" switchable>
+        <ThemeProvider defaultTheme="system" switchable>
           <TooltipProvider>
             <Toaster />
             <Router />

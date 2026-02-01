@@ -1,10 +1,12 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 
-type Theme = "light" | "dark";
+type Theme = "light" | "dark" | "system";
 
 interface ThemeContextType {
   theme: Theme;
-  toggleTheme?: () => void;
+  setTheme: (theme: Theme) => void;
+  isDark: boolean;
+  toggleTheme: () => void;
   switchable: boolean;
 }
 
@@ -18,38 +20,100 @@ interface ThemeProviderProps {
 
 export function ThemeProvider({
   children,
-  defaultTheme = "light",
-  switchable = false,
+  defaultTheme = "system",
+  switchable = true,
 }: ThemeProviderProps) {
-  const [theme, setTheme] = useState<Theme>(() => {
+  const [theme, setThemeState] = useState<Theme>(() => {
     if (switchable) {
-      const stored = localStorage.getItem("theme");
-      return (stored as Theme) || defaultTheme;
+      const stored = localStorage.getItem("theme") as Theme | null;
+      return stored || defaultTheme;
     }
     return defaultTheme;
   });
 
+  const [isDark, setIsDark] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Initialize theme and detect system preference
   useEffect(() => {
-    const root = document.documentElement;
+    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    
+    let shouldBeDark = false;
     if (theme === "dark") {
+      shouldBeDark = true;
+    } else if (theme === "system") {
+      shouldBeDark = prefersDark;
+    } else {
+      shouldBeDark = false;
+    }
+
+    setIsDark(shouldBeDark);
+    applyTheme(shouldBeDark);
+    setIsLoading(false);
+  }, [theme]);
+
+  // Listen for system theme changes
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    
+    const handleChange = (e: MediaQueryListEvent) => {
+      if (theme === "system") {
+        setIsDark(e.matches);
+        applyTheme(e.matches);
+      }
+    };
+
+    try {
+      mediaQuery.addEventListener("change", handleChange);
+      return () => mediaQuery.removeEventListener("change", handleChange);
+    } catch {
+      // Fallback for older browsers
+      return undefined;
+    }
+  }, [theme]);
+
+  const applyTheme = (dark: boolean) => {
+    const root = document.documentElement;
+    if (dark) {
       root.classList.add("dark");
     } else {
       root.classList.remove("dark");
     }
+  };
 
+  const setTheme = (newTheme: Theme) => {
+    setThemeState(newTheme);
     if (switchable) {
-      localStorage.setItem("theme", theme);
+      localStorage.setItem("theme", newTheme);
     }
-  }, [theme, switchable]);
+  };
 
-  const toggleTheme = switchable
-    ? () => {
-        setTheme(prev => (prev === "light" ? "dark" : "light"));
-      }
-    : undefined;
+  const toggleTheme = () => {
+    const newTheme = isDark ? "light" : "dark";
+    setTheme(newTheme);
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-background text-foreground">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+          <p>جاري التحميل...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme, switchable }}>
+    <ThemeContext.Provider
+      value={{
+        theme,
+        setTheme,
+        isDark,
+        toggleTheme,
+        switchable,
+      }}
+    >
       {children}
     </ThemeContext.Provider>
   );

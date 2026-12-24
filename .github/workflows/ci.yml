@@ -30,7 +30,7 @@ jobs:
       DATABASE_URL: mysql://root:root@127.0.0.1:3306/financial_test
       JWT_SECRET: ci-test-secret
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:

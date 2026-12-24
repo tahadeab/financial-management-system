@@ -1,3 +1,5 @@
+![Project banner](docs/banner.svg)
+
 # Financial Management System
 
 A comprehensive financial management application built with modern web technologies. This system provides complete tools for managing accounts, transactions, expenses, debts, invoices, and financial reports with advanced security features.
@@ -106,32 +108,32 @@ A comprehensive financial management application built with modern web technolog
 
 ```
 financial_management_system/
-├── client/                          # Frontend application
-│   ├── src/
-│   │   ├── pages/                  # Page components
-│   │   ├── components/             # Reusable UI components
-│   │   ├── contexts/               # React contexts
-│   │   ├── hooks/                  # Custom React hooks
-│   │   ├── lib/                    # Utility functions and libraries
-│   │   ├── App.tsx                 # Main app component
-│   │   ├── main.tsx                # Entry point
-│   │   └── index.css               # Global styles
-│   ├── public/                     # Static assets
-│   └── index.html                  # HTML template
-├── server/                          # Backend application
-│   ├── routers.ts                  # tRPC route definitions
-│   ├── db.ts                       # Database helper functions
-│   ├── storage.ts                  # File storage helpers
-│   ├── *test.ts                    # Test files
-│   └── _core/                      # Core server utilities
-├── drizzle/                         # Database schema and migrations
-│   ├── schema.ts                   # Database table definitions
-│   └── migrations/                 # Migration files
-├── shared/                          # Shared types and constants
-├── package.json                     # Project dependencies
-├── vite.config.ts                  # Vite configuration
-├── tsconfig.json                   # TypeScript configuration
-└── README.md                        # This file
+Γö£ΓöÇΓöÇ client/                          # Frontend application
+Γöé   Γö£ΓöÇΓöÇ src/
+Γöé   Γöé   Γö£ΓöÇΓöÇ pages/                  # Page components
+Γöé   Γöé   Γö£ΓöÇΓöÇ components/             # Reusable UI components
+Γöé   Γöé   Γö£ΓöÇΓöÇ contexts/               # React contexts
+Γöé   Γöé   Γö£ΓöÇΓöÇ hooks/                  # Custom React hooks
+Γöé   Γöé   Γö£ΓöÇΓöÇ lib/                    # Utility functions and libraries
+Γöé   Γöé   Γö£ΓöÇΓöÇ App.tsx                 # Main app component
+Γöé   Γöé   Γö£ΓöÇΓöÇ main.tsx                # Entry point
+Γöé   Γöé   ΓööΓöÇΓöÇ index.css               # Global styles
+Γöé   Γö£ΓöÇΓöÇ public/                     # Static assets
+Γöé   ΓööΓöÇΓöÇ index.html                  # HTML template
+Γö£ΓöÇΓöÇ server/                          # Backend application
+Γöé   Γö£ΓöÇΓöÇ routers.ts                  # tRPC route definitions
+Γöé   Γö£ΓöÇΓöÇ db.ts                       # Database helper functions
+Γöé   Γö£ΓöÇΓöÇ storage.ts                  # File storage helpers
+Γöé   Γö£ΓöÇΓöÇ *test.ts                    # Test files
+Γöé   ΓööΓöÇΓöÇ _core/                      # Core server utilities
+Γö£ΓöÇΓöÇ drizzle/                         # Database schema and migrations
+Γöé   Γö£ΓöÇΓöÇ schema.ts                   # Database table definitions
+Γöé   ΓööΓöÇΓöÇ migrations/                 # Migration files
+Γö£ΓöÇΓöÇ shared/                          # Shared types and constants
+Γö£ΓöÇΓöÇ package.json                     # Project dependencies
+Γö£ΓöÇΓöÇ vite.config.ts                  # Vite configuration
+Γö£ΓöÇΓöÇ tsconfig.json                   # TypeScript configuration
+ΓööΓöÇΓöÇ README.md                        # This file
 ```
 
 ## Database Schema

@@ -4,6 +4,7 @@
 
 [![CI](https://github.com/tahadeab/financial-management-system/actions/workflows/ci.yml/badge.svg)](https://github.com/tahadeab/financial-management-system/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/tahadeab/financial-management-system?style=flat&logo=github)](https://github.com/tahadeab/financial-management-system/releases/latest)
+[![CodeQL](https://github.com/tahadeab/financial-management-system/actions/workflows/codeql.yml/badge.svg)](https://github.com/tahadeab/financial-management-system/actions/workflows/codeql.yml)
 
 A comprehensive financial management application built with modern web technologies. This system provides complete tools for managing accounts, transactions, expenses, debts, invoices, and financial reports with advanced security features.
 

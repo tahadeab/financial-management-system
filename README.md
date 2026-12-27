@@ -77,7 +77,10 @@ A comprehensive financial management application built with modern web technolog
    ```
 
 3. **Set up environment variables**
-   Create a `.env.local` file in the root directory:
+   Copy the committed template and fill in your local values:
+   ```bash
+   cp .env.example .env.local
+   ```
    ```env
    DATABASE_URL=mysql://user:password@localhost:3306/financial_db
    JWT_SECRET=your-secret-key-here
@@ -85,6 +88,7 @@ A comprehensive financial management application built with modern web technolog
    OAUTH_SERVER_URL=https://oauth.example.com
    VITE_OAUTH_PORTAL_URL=https://portal.example.com
    ```
+   `.env.local` is git-ignored; never commit real credentials.
 
 4. **Set up the database**
    ```bash
